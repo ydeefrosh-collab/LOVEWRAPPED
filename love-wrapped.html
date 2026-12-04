@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Love Wrapped — Your chat, your gist</title>
+<meta name="theme-color" content="#0b0a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--blue:#0a84ff;--g:#25d366;--cell:#1c1c1e;--sep:#38383a;--sub:#8e8e93}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+[hidden]{display:none!important}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;font-size:inherit}
+.screen{display:none;position:fixed;inset:0;flex-direction:column;background:#000}
+.screen.on{display:flex;animation:push .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes push{from{transform:translateX(24%);opacity:.4}}
+.nav{padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 0;min-height:48px;display:flex;align-items:center;justify-content:space-between;color:var(--blue);font-size:17px}
+.scroll{flex:1;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 4px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.nav+.scroll{padding-top:0}
+.large{font-size:34px;font-weight:800;letter-spacing:-.6px;margin:10px 0 6px}
+.subt{color:var(--sub);font-size:17px;margin:0 0 4px}
+.sh{color:var(--sub);font-size:13px;text-transform:uppercase;margin:24px 16px 6px}
+.list{background:var(--cell);border-radius:12px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;min-height:54px;text-align:left;font-size:17px;position:relative;cursor:pointer}
+.item+.item::before{content:"";position:absolute;top:0;left:56px;right:0;height:.5px;background:var(--sep)}
+.item:active{background:#2c2c2e}
+.ic{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:16px;font-weight:700;flex:none}
+.t{flex:1;min-width:0}
+.t small{display:block;color:var(--sub);font-size:13px;margin-top:1px}
+.chev{color:#636366;font-size:22px}
+.val{color:var(--g);font-size:16px;max-width:42%;text-align:right}
+.foot-note{color:var(--sub);font-size:13px;margin:10px 16px;line-height:1.4}
+.err{color:#ff453a;font-size:15px;margin:10px 16px 0;min-height:0}
+.pri{display:block;width:100%;padding:16px;border-radius:14px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;text-align:center;margin-top:22px}
+.pri:active,.row:active,.cancel:active{opacity:.65}
+.hud{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#0004}
+.hud div{background:rgba(44,44,46,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:16px;padding:22px 28px;text-align:center;font-size:15px}
+.spin{display:block;width:28px;height:28px;border:3px solid #ffffff44;border-top-color:#fff;border-radius:50%;margin:0 auto 10px;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end}
+.scrim{position:absolute;inset:0;background:#0008;animation:fade .25s}
+.panel{position:relative;width:100%;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px));animation:up .35s cubic-bezier(.2,.9,.3,1)}
+.group{background:rgba(44,44,46,.92);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-radius:14px;overflow:hidden}
+.group h3{margin:0;padding:14px;text-align:center;font-size:13px;font-weight:600;color:#ffffff8c;border-bottom:.5px solid #ffffff26}
+.row{display:block;width:100%;padding:17px 20px;color:var(--blue);font-size:20px;border-bottom:.5px solid #ffffff26}
+.row:last-child{border:0}
+.cancel{margin-top:8px;width:100%;padding:17px;border-radius:14px;background:rgba(44,44,46,.96);color:var(--blue);font-size:20px;font-weight:600}
+@keyframes up{from{transform:translateY(110%)}}
+@keyframes fade{from{opacity:0}}
+#story{padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);user-select:none;-webkit-user-select:none}
+.top{display:flex;align-items:center;gap:10px}
+.bars{display:flex;gap:3px;flex:1}
+.bar{flex:1;height:3px;border-radius:2px;background:#ffffff33}
+.bar.done{background:#fff}
+.x{width:30px;height:30px;border-radius:50%;background:#ffffff26;font-size:14px;padding:0}
+.stage{flex:1;position:relative;margin-top:10px;min-height:0}
+.hint{text-align:center;color:#ffffff66;font-size:13px;margin-top:8px}
+.slide{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .3s}
+.slide.on{opacity:1}
+.wa{height:100%;max-width:460px;margin:0 auto;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;background:#0b141a;border:.5px solid #ffffff1f}
+.wh{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1f2c34;color:#e9edef}
+.av{width:38px;height:38px;border-radius:50%;background:var(--g);display:grid;place-items:center;font-size:20px;flex:none}
+.wh b{display:block;font-size:16px}
+.wh small{color:#8696a0;font-size:12px}
+.wb{flex:1;padding:14px 12px;display:flex;flex-direction:column;justify-content:center;gap:8px;overflow:hidden;background-color:#0b141a;background-image:radial-gradient(#ffffff0f 1.2px,transparent 1.7px),radial-gradient(#ffffff09 1px,transparent 1.5px);background-size:28px 28px;background-position:0 0,14px 14px}
+.m{max-width:88%;padding:8px 10px 6px;border-radius:10px;font-size:17px;line-height:1.35;color:#e9edef;opacity:0;transform:translateY(10px) scale(.96)}
+.slide.on .m{animation:pop .4s var(--d) forwards}
+@keyframes pop{to{opacity:1;transform:none}}
+.in{align-self:flex-start;background:#202c33;border-top-left-radius:2px}
+.out{align-self:flex-end;background:#005c4b;border-top-right-radius:2px}
+.day{align-self:center;max-width:none;background:#182229;color:#8696a0;font-size:12px;font-weight:600;text-transform:uppercase;padding:5px 12px;border-radius:8px;margin-bottom:6px}
+.bigv{display:block;font-size:clamp(34px,11vw,54px);font-weight:800;line-height:1.05;letter-spacing:-1px;word-break:break-word;text-transform:uppercase;padding:4px 2px 2px}
+.m time{display:block;text-align:right;font-size:11px;color:#ffffff99;margin-top:2px}
+.tick{color:#53bdeb}
+.wf{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#1f2c34;color:#8696a0;font-size:22px}
+.inp{flex:1;background:#2a3942;border-radius:20px;padding:9px 14px;font-size:16px}
+.send{width:38px;height:38px;border-radius:50%;background:var(--g);color:#0b141a;display:grid;place-items:center;font-size:18px}
+
+/* Love Wrapped visual refresh */
+:root{--blue:#b8ff6a;--g:#b8ff6a;--cell:#171b19;--sep:#2d3831;--sub:#a0aaa3}
+body{background:#080d0a;background-image:radial-gradient(ellipse at 15% 0%,#183a25 0,transparent 42%),radial-gradient(ellipse at 100% 85%,#332516 0,transparent 38%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+.screen{background:transparent}.scroll{padding-left:20px;padding-right:20px}
+.large{font-size:clamp(38px,10vw,54px);letter-spacing:-1.8px;line-height:1.02;margin:14px 0 10px}.brand-kicker{font-size:11px;letter-spacing:3px;font-weight:800;color:#b8ff6a;margin-top:24px}.brand-dot{color:#ff8b5c}.subt{font-size:15px;color:#aab7ad;line-height:1.5}.sh{color:#b8c4ba;font-weight:800;letter-spacing:1.8px;font-size:10px;margin:28px 4px 9px}.list{background:#121a15;border:1px solid #ffffff12;border-radius:18px;box-shadow:0 12px 34px #0003}.item{min-height:64px;padding:12px 14px;font-size:15px}.item+.item::before{background:#ffffff12;left:58px}.ic{border-radius:11px;width:34px;height:34px}.t small{color:#94a298;font-size:12px}.val{color:#c4ff87;font-weight:750}.foot-note{font-size:12px;line-height:1.55;margin:12px 4px;color:#87968c}.pri{background:#b8ff6a;color:#10200f;font-weight:850;border-radius:16px;box-shadow:0 8px 24px #b8ff6a22}.nav{color:#c4ff87}.err{color:#ff9875;margin-left:4px}
+#story{background:#080d0a;padding-left:10px;padding-right:10px}.bar{height:4px;background:#ffffff24}.bar.done{background:#b8ff6a}.x{background:#ffffff18}.wa{border:1px solid #ffffff20;border-radius:26px;background:#111a15;box-shadow:0 24px 70px #0008}.wh{background:#17251b;padding:13px 14px}.av{background:#b8ff6a;color:#10200f}.wh b{font-weight:800}.wh small{color:#9eafa1}.wb{background-color:#101a14;background-image:radial-gradient(#ffffff0b 1px,transparent 1.5px),radial-gradient(#b8ff6a0a 1px,transparent 1.5px);background-size:26px 26px}.m{font-size:15px;border-radius:13px;line-height:1.42}.in{background:#1d2b21;border:1px solid #ffffff0a}.out{background:#29451f;color:#f5ffe9}.day{background:#26362a;color:#c7d6c8;font-size:10px;letter-spacing:1.3px}.bigv{font-size:clamp(35px,10vw,56px);letter-spacing:-1.5px;text-transform:none;line-height:1.02}.m time{color:#c4d3c5aa}.tick{color:#c5ff85}.wf{background:#17251b}.inp{background:#24342a;color:#9aab9e}.send{background:#b8ff6a;color:#12200f}.hint{color:#a0b0a3;font-size:12px;letter-spacing:.3px}
+.card-save{background:#b8ff6a;color:#10200f;font-size:11px;font-weight:850;padding:8px 10px;border-radius:999px;flex:none}.download-current{flex:none;background:#b8ff6a;color:#10200f;font-size:12px;font-weight:850;padding:9px 12px;border-radius:999px;white-space:nowrap}.download-current:disabled{opacity:.55}
+@media(min-width:600px){.scroll{max-width:560px;width:100%;margin:0 auto}#story{padding-left:24px;padding-right:24px}}
+
+
+/* LOVE WRAPPED — romantic editorial redesign */
+:root{--blue:#b66b78;--g:#b66b78;--cell:#fff8f4;--sep:#ead8d3;--sub:#9d7d7c}
+body{background:#f5e9e4;color:#402f32;background-image:radial-gradient(ellipse at 10% 0%,#f4d5d0 0,transparent 48%),radial-gradient(ellipse at 100% 90%,#ead0c8 0,transparent 45%);font-family:Georgia,"Times New Roman",serif}
+.screen{background:transparent}.scroll{color:#402f32}.large{color:#492f35;font-family:Georgia,serif;font-weight:600;letter-spacing:-1.7px}.subt{color:#8e6d70}.brand-kicker,.sh{color:#a45e6b}.brand-kicker{letter-spacing:3px}.list{background:#fff8f4;border:1px solid #ead8d3;box-shadow:0 10px 35px #8d596015}.item{color:#4a3438}.item+.item::before{background:#ead8d3}.ic{background:#f2dcd7!important;color:#9b5965}.val{color:#a34f61}.pri{background:#a95768;color:#fff8f4;box-shadow:0 8px 24px #a9576825}.nav{color:#a95768}.foot-note{color:#927a7a}.err{color:#a33f51}
+#story{background:#f3e4df}.bar{background:#d8b9b5}.bar.done{background:#a95768}.x{background:#a9576820;color:#75434d}.download-current,.card-save{background:#a95768;color:#fff8f4}
+.romance-card{height:100%;max-width:460px;margin:0 auto;position:relative;overflow:hidden;border-radius:28px;background:linear-gradient(155deg,#fffaf6 0%,#f7e7e2 60%,#edcfca 100%);border:1px solid #dcbab5;box-shadow:0 25px 70px #71424a25;color:#493137}
+.romance-card:before,.romance-card:after{content:"";position:absolute;border:1px solid #c98e91;border-radius:50%;width:310px;height:310px;opacity:.35;pointer-events:none}
+.romance-card:before{top:18%;right:-190px}.romance-card:after{bottom:-180px;left:-170px}
+.romance-top{display:flex;justify-content:space-between;padding:22px 22px 0;color:#a05d68;font:700 10px Inter,system-ui,sans-serif;letter-spacing:2px}
+.romance-art{height:31%;min-height:130px;display:grid;place-items:center;position:relative;color:#b56c78}
+.heart-mark{font-size:clamp(76px,24vw,118px);line-height:1;text-shadow:0 12px 25px #b56c7830;animation:heartPulse 2.4s ease-in-out infinite}
+.orbit{position:absolute;font-family:Georgia,serif;color:#c28b8e}.orbit-one{font-size:35px;transform:translate(-90px,-35px) rotate(-15deg)}.orbit-two{font-size:26px;transform:translate(95px,35px)}
+@keyframes heartPulse{50%{transform:scale(1.06)}}
+.romance-content{position:relative;padding:0 25px;z-index:1}
+.romance-kicker{font:700 10px Inter,system-ui,sans-serif;letter-spacing:2.3px;text-transform:uppercase;color:#a05d68;margin-bottom:14px}
+.romance-title{font:600 clamp(25px,7vw,36px)/1.12 Georgia,serif;letter-spacing:-.8px;color:#4a3037}
+.romance-value{font:700 clamp(39px,11vw,62px)/1.04 Georgia,serif;color:#a95768;letter-spacing:-1.5px;overflow-wrap:anywhere;margin:20px 0 14px}
+.romance-desc{font:400 14px/1.55 Inter,system-ui,sans-serif;color:#80676a;max-width:340px}
+.romance-bottom{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;gap:8px;padding:18px 20px;border-top:1px solid #d9bcb6;color:#a16a70;font:700 8px Inter,system-ui,sans-serif;letter-spacing:1.1px;text-transform:uppercase}
+.hint{color:#926e73}
+@media(min-width:600px){.romance-card{max-width:520px}}
+
+
+/* Premium editorial story-card polish */
+.premium-card{background:linear-gradient(155deg,#fffdfb 0%,#f8e9e5 57%,#edcfca 100%);border:1px solid #d9b8b2;box-shadow:0 28px 90px #71424a30}
+.premium-card .romance-top{font-size:9px;letter-spacing:2.2px;color:#98616a}
+.premium-card .romance-top i{font-style:normal;color:#c18b91;margin-left:5px}
+.premium-category{position:absolute;top:62px;left:22px;right:22px;text-align:center;font:700 9px/1.4 Inter,system-ui,sans-serif;letter-spacing:2.1px;color:#b58a88}
+.premium-art{height:29%;min-height:125px;margin-top:12px}
+.premium-card .heart-mark{font-size:82px;color:#b76e7c;text-shadow:0 12px 30px #b76e7c22}
+.premium-card .romance-title{font-size:clamp(25px,7vw,37px);line-height:1.1}
+.premium-card .romance-value{font-size:clamp(40px,11vw,66px);line-height:1.03;margin:18px 0 13px}
+.premium-card .romance-desc{font-size:13px;line-height:1.6}
+.premium-card .romance-bottom{border-color:#dec5bf}
+
+</style>
+</head>
+<body>
+
+<section id="setup" class="screen on">
+  <div class="scroll">
+    <div class="brand-kicker">YOUR YEAR IN LOVE</div>
+    <h1 class="large">Love Wrapped<span class="brand-dot">.</span></h1>
+    <p class="subt">The inside story of one WhatsApp conversation.</p>
+    <div class="sh">Get started</div>
+    <div class="list">
+      <label class="item"><span class="ic" style="background:#25d366">📁</span><span class="t">Choose chat file<small>.zip or .txt export</small></span><span class="chev">›</span><input id="file" type="file" accept=".zip,.txt,application/zip,text/plain" hidden></label>
+      <button class="item" id="sample"><span class="ic" style="background:#5e5ce6">✨</span><span class="t">Try a sample chat</span><span class="chev">›</span></button>
+    </div>
+    <p id="err" class="err"></p>
+    <div class="sh">How to export</div>
+    <div class="list">
+      <div class="item"><span class="ic" style="background:#0a84ff">1</span><span class="t">Open the chat in WhatsApp<small>Tap the contact name</small></span></div>
+      <div class="item"><span class="ic" style="background:#ff9f0a">2</span><span class="t">Export chat<small>Choose “With media” or “Without media”</small></span></div>
+      <div class="item"><span class="ic" style="background:#30d158">3</span><span class="t">Add it here<small>Save to Files, then choose it</small></span></div>
+    </div>
+    <p class="foot-note">🔒 Your chat is analysed in this browser. It is not sent to a Love Wrapped server. ZIP files are opened locally in your browser, including exports with media folders.</p>
+  </div>
+</section>
+
+<section id="story" class="screen">
+  <div class="top"><div class="bars" id="bars"></div><button class="download-current" id="downloadCard" type="button">↓ Save card</button><button class="x" id="restart" aria-label="Close">✕</button></div>
+  <div class="stage" id="cards"></div>
+  <div class="hint">Tap to continue</div>
+</section>
+
+<section id="recap" class="screen">
+  <div class="nav"><button id="back">‹ Story</button><button id="again">Start over</button></div>
+  <div class="scroll">
+    <h1 class="large">Your love story, in messages</h1>
+    <p class="subt" id="rsub"></p>
+    <div class="sh">Highlights</div>
+    <div class="list" id="rlist"></div>
+    <button class="pri" id="share">Share recap</button>
+  </div>
+</section>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="panel">
+    <div class="group"><h3>Which one is you?</h3><div id="names"></div></div>
+    <button class="cancel" id="cancel">Cancel</button>
+  </div>
+</div>
+<div id="hud" class="hud" hidden><div><i class="spin"></i>Reading your chat…</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = x => Math.round(x * 100) + '%';
+const DAY = 864e5, HOUR = 36e5, MIN = 6e4;
+const fmtDate = d => d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+const fmtHour = h => ((h % 12) || 12) + (h < 12 ? ' AM' : ' PM');
+const fmtDur = ms => {
+  const d = ms / DAY;
+  if (d >= 1) { const r = Math.round(d); return r + (r === 1 ? ' day' : ' days'); }
+  const h = ms / HOUR;
+  if (h >= 1) return Math.round(h) + ' hours';
+  return Math.max(1, Math.round(ms / MIN)) + ' min';
+};
+const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+const MEDIA = /(image|video|audio|sticker|gif|document|contact) omitted|<media omitted>|<attached:|\bPTT-\d|message was deleted|you deleted this message/i;
+const STOP = new Set('the and you that this with for are but not have just what was your they them then there here yeah yes okay know like get got will would can its ill dont when how too out one all about from who think really going want good well did didn she him his her our we isn also let make made more some into only over very much back still been being than where which while because thing things time today i\'m it\'s don\'t that\'s'.split(' '));
+
+let MSGS = [], ME = null, nodes = [], idx = 0, recap = '', CURRENT_CARDS = [], CURRENT_STATS = null;
+const PERIOD_START = new Date(new Date().getFullYear(), 0, 1, 0, 0, 0, 0);
+
+
+/* ---------- Parsing ---------- */
+const DATE_START = /^\[?\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4},?\s/;
+const MSG_LINE = /^\[?(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?\s?[Mm]\.?)?\]?\s*-?\s*([^:]{1,80}?):\s([\s\S]*)$/;
+
+function parse(raw) {
+  const lines = raw.replace(/\r/g, '').replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g, '').split('\n');
+  const recs = []; let cur = null;
+  for (const line of lines) {
+    const m = line.match(MSG_LINE);
+    if (m) {
+      cur = {d:[+m[1],+m[2],+m[3]],tm:[+m[4],+m[5],+(m[6]||0)],ap:m[7]?m[7].toLowerCase():'',who:m[8].replace(/^~\s*/,'').replace(/\u00a0|\u202f/g,' ').trim(),text:m[9]};
+      recs.push(cur);
+    } else if (DATE_START.test(line)) cur = null;
+    else if (cur) cur.text += '\n' + line;
+  }
+  let dmy=false,mdy=false;
+  for(const r of recs){if(r.d[0]>12)dmy=true;if(r.d[1]>12)mdy=true;}
+  const dayFirst=dmy&&!mdy || (!dmy&&!mdy); // Ambiguous dates default to Nigerian day/month/year order.
+  const parsed=[];
+  for(const r of recs){
+    let [h,mi,se]=r.tm; if(r.ap==='p'&&h<12)h+=12; if(r.ap==='a'&&h===12)h=0;
+    const [a,b,c]=r.d, day=dayFirst?a:b, mon=dayFirst?b:a, y=c<100?2000+c:c;
+    const t=new Date(y,mon-1,day,h,mi,se);
+    if(t.getFullYear()!==y||t.getMonth()!==mon-1||t.getDate()!==day||h>23||mi>59||se>59||!r.who)continue;
+    parsed.push({t,who:r.who,text:r.text.trim()});
+  }
+  return parsed.sort((a,b)=>a.t-b.t);
+}
+
+/* ---------- Stats ---------- */
+function analyze(msgs, me) {
+  const periodEnd=new Date();
+  const periodLabel=`${PERIOD_START.toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric'})} – ${periodEnd.toLocaleString('en',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}`;
+  msgs=msgs.filter(m=>m.t>=PERIOD_START&&m.t<=periodEnd).sort((a,b)=>a.t-b.t);
+  if(!msgs.length) throw new Error('No messages found between January 1 and now. Export a chat that includes messages from this year.');
+  const names=[...new Set(msgs.map(m=>m.who))], other=names.find(n=>n!==me), N=msgs.length;
+  const mine=msgs.filter(m=>m.who===me).length, share=mine/N;
+  const first=msgs[0].t,last=msgs[N-1].t;
+  const yearLabel=`${PERIOD_START.getFullYear()} so far`; 
+  const months={}; msgs.forEach(m=>{const k=m.t.getFullYear()*12+m.t.getMonth();months[k]=(months[k]||0)+1;});
+  const monthRows=Object.entries(months).sort((a,b)=>b[1]-a[1]);
+  const peak={k:+monthRows[0][0],n:monthRows[0][1]}, avgMonth=N/monthRows.length;
+  const emoji={}, emojiSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null; msgs.forEach(m=>{const seg=emojiSegmenter?emojiSegmenter.segment(m.text):[...m.text].map(segment=>({segment})); for(const x of seg){if(/\p{Extended_Pictographic}/u.test(x.segment))emoji[x.segment]=(emoji[x.segment]||0)+1;}});
+  const topEmojis=Object.entries(emoji).sort((a,b)=>b[1]-a[1]).slice(0,3), topEmo=topEmojis[0], emoN=Object.values(emoji).reduce((a,b)=>a+b,0);
+  const hrs=Array(24).fill(0);msgs.forEach(m=>hrs[m.t.getHours()]++);let win=0,winV=-1;
+  for(let h=0;h<24;h++){const v=hrs[h]+hrs[(h+1)%24]+hrs[(h+2)%24];if(v>winV){winV=v;win=h;}}
+  const sessionStarts={};let sessions=0,prev=null;
+  msgs.forEach(m=>{if(!prev||m.t-prev.t>=8*HOUR){sessions++;sessionStarts[m.who]=(sessionStarts[m.who]||0)+1;}prev=m;});
+  // Reply samples are message blocks, not every adjacent alternating message.
+  const blocks=[];for(let i=0;i<N;){let j=i;while(j+1<N&&msgs[j+1].who===msgs[i].who)j++;blocks.push({who:msgs[i].who,start:msgs[i].t,end:msgs[j].t,count:j-i+1});i=j+1;}
+  const replyTimes={};for(let i=1;i<blocks.length;i++){const a=blocks[i-1],b=blocks[i],gap=b.start-a.end;if(a.who!==b.who&&gap>=0&&gap<=24*HOUR)(replyTimes[b.who]=replyTimes[b.who]||[]).push(gap);}
+  const medians={};for(const k of Object.keys(replyTimes)){const a=[...replyTimes[k]].sort((x,y)=>x-y);medians[k]=a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;}
+  const fast=medians[me]!==undefined&&medians[other]!==undefined?(medians[me]<=medians[other]?me:other):null;
+  let silence={g:0,end:null};for(let i=1;i<N;i++){const g=msgs[i].t-msgs[i-1].t;if(g>silence.g)silence={g,end:msgs[i].t};}
+  const daySet=[...new Set(msgs.map(m=>Math.floor(new Date(m.t.getFullYear(),m.t.getMonth(),m.t.getDate()).getTime()/DAY)))].sort((a,b)=>a-b);
+  let streak=daySet.length?1:0,run=streak;for(let i=1;i<daySet.length;i++){run=daySet[i]-daySet[i-1]===1?run+1:1;streak=Math.max(streak,run);}
+  const longestRun={};for(const b of blocks)longestRun[b.who]=Math.max(longestRun[b.who]||0,b.count);
+  const longestMsg={};for(const m of msgs){if(MEDIA.test(m.text))continue;const count=(m.text.match(/\S+/g)||[]).length; if(count>(longestMsg[m.who]?.words||0))longestMsg[m.who]={words:count,text:m.text};}
+  const stop=new Set([...STOP,'abeg','sha','se','sef','jare','omo','wahala','dey','na','una','wetin','howfar','ehen','oya','oga','madam','bros','sis','biko','chai','laslas','abi','lol','lmao','www','http']);
+  const freq={};msgs.forEach(m=>{if(MEDIA.test(m.text))return;(m.text.toLowerCase().match(/[\p{L}']{2,}/gu)||[]).forEach(w=>{if(!stop.has(w)&&!/^\p{M}+$/u.test(w))freq[w]=(freq[w]||0)+1;});});
+  const topW=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
+  const NaijaTerms=['abeg','sha','jare','sef','omo','wahala','dey','na','una','wetin','biko','abi','laslas','chai'];
+  const localTerms={};msgs.forEach(m=>{const words=(m.text.toLowerCase().match(/[\p{L}']+/gu)||[]);words.forEach(w=>{if(NaijaTerms.includes(w))localTerms[w]=(localTerms[w]||0)+1;});});
+  const topLocal=Object.entries(localTerms).sort((a,b)=>b[1]-a[1])[0];
+  const checkinsLegacy={};msgs.forEach(m=>{const t=m.text.toLowerCase();if(/\b(how far|how you dey|how are you|you good|hope you.re good|how body)\b/.test(t))checkinsLegacy[m.who]=(checkinsLegacy[m.who]||0)+1;});
+  const weekdays=Array(7).fill(0);msgs.forEach(m=>weekdays[m.t.getDay()]++);const peakCount=Math.max(...weekdays), peakDay=weekdays.filter(v=>v===peakCount).length===1?weekdays.indexOf(peakCount):-1;
+  const weekend=msgs.filter(m=>[0,6].includes(m.t.getDay())).length;
+  const night=msgs.filter(m=>m.t.getHours()>=22||m.t.getHours()<5).length;
+  const voice=msgs.filter(m=>/audio omitted|<voice message|PTT-\d|voice message/i.test(m.text)).length;
+  const media=msgs.filter(m=>MEDIA.test(m.text)).length;
+  const arch=Math.abs(share-.5)<=.06?['Two-way gist','Both of you brought the energy.']:Math.abs(share-.5)>=.22?['One person came with updates',((share>.5)?'You':'The other person')+' sent noticeably more messages.']:['Steady gist partners','The conversation leans one way, but not by much.'];
+
+  const activeBy={}; const activeSet={}; msgs.forEach(m=>{(activeSet[m.who]??=new Set()).add(Math.floor(new Date(m.t.getFullYear(),m.t.getMonth(),m.t.getDate()).getTime()/DAY));});
+  const activeDaysYou=activeSet[me]?.size||0, activeDaysOther=activeSet[other]?.size||0;
+  const sharedDays=[...(activeSet[me]||[])].filter(d=>activeSet[other]?.has(d)).length;
+  const totalDays=new Set(msgs.map(m=>Math.floor(new Date(m.t.getFullYear(),m.t.getMonth(),m.t.getDate()).getTime()/DAY))).size;
+  const phraseCounts=(patterns)=>{const out={[me]:0,[other]:0};for(const m of msgs){if(MEDIA.test(m.text))continue;const t=m.text.toLowerCase();if(patterns.some(re=>re.test(t)))out[m.who]++;}return {you:out[me],other:out[other],total:out[me]+out[other]};};
+  const affection=phraseCounts([/\bi love you\b/i,/\blove you\b/i,/\bi miss you\b/i,/\bmiss you\b/i,/\bmy love\b/i,/\bbabe\b/i,/\bbaby\b/i,/\bhoney\b/i,/\bsweetheart\b/i,/[❤️💕💗💖💘💞😘🥰😍💋]/u]);
+  const compliments=phraseCounts([/\bbeautiful\b/i,/\bhandsome\b/i,/\bgorgeous\b/i,/\bpretty\b/i,/\bproud of you\b/i,/\byou're amazing\b/i,/\byou are amazing\b/i,/\byou look\b/i,/\bi admire\b/i,/\bcutie\b/i]);
+  const checkins=phraseCounts([/\bhow are you\b/i,/\bhow was your day\b/i,/\bare you okay\b/i,/\byou okay\b/i,/\bhow are things\b/i,/\bhow have you been\b/i,/\bhow did you sleep\b/i,/\bdid you eat\b/i,/\bhow's work\b/i]);
+  const greetings=phraseCounts([/\bgood morning\b/i,/\bmorning beautiful\b/i,/\bgood night\b/i,/\bnight babe\b/i,/\bsleep well\b/i,/\bsweet dreams\b/i]);
+  const gratitude=phraseCounts([/\bthank you\b/i,/\bthanks\b/i,/\bappreciate you\b/i,/\bgrateful for you\b/i]);
+  const apologies=phraseCounts([/\bi'm sorry\b/i,/\bi am sorry\b/i,/\bsorry about that\b/i,/\bmy apologies\b/i,/\bforgive me\b/i]);
+  const plans=phraseCounts([/\blet's meet\b/i,/\bwe should meet\b/i,/\bsee you\b/i,/\bwhen are we meeting\b/i,/\bcome over\b/i,/\bvisit me\b/i,/\bgo together\b/i,/\bnext time we\b/i,/\bthis weekend\b/i]);
+  const questions=phraseCounts([/\?/]);
+  // Build a month-by-month timeline. Rates are normalised by elapsed calendar days,
+  // so a partial current month is not unfairly compared with a complete month.
+  const timeline=[];
+  const monthStart=new Date(PERIOD_START.getFullYear(),PERIOD_START.getMonth(),1);
+  const monthEnd=new Date(periodEnd.getFullYear(),periodEnd.getMonth(),1);
+  for(let d=new Date(monthStart);d<=monthEnd;d.setMonth(d.getMonth()+1)){
+    const y=d.getFullYear(),mo=d.getMonth(),key=y*12+mo;
+    const monthMsgs=msgs.filter(m=>m.t.getFullYear()===y&&m.t.getMonth()===mo);
+    const daysElapsed=Math.max(1,Math.min(new Date(y,mo+1,0).getDate(), periodEnd.getFullYear()===y&&periodEnd.getMonth()===mo?periodEnd.getDate():new Date(y,mo+1,0).getDate()));
+    const active={ [me]:new Set(), [other]:new Set() };
+    monthMsgs.forEach(m=>active[m.who]?.add(m.t.getDate()));
+    const bothDays=[...active[me]].filter(day=>active[other].has(day)).length;
+    timeline.push({key,label:d.toLocaleDateString('en',{month:'short'}),year:y,total:monthMsgs.length,you:monthMsgs.filter(m=>m.who===me).length,other:monthMsgs.filter(m=>m.who===other).length,perDay:monthMsgs.length/daysElapsed,sharedDays:bothDays,activeEither:new Set([...active[me],...active[other]]).size});
+  }
+  const activeMonths=timeline.filter(x=>x.total>0);
+  const split=Math.ceil(activeMonths.length/2),early=activeMonths.slice(0,split),late=activeMonths.slice(split);
+  const avgRate=a=>a.length?a.reduce((v,x)=>v+x.perDay,0)/a.length:0;
+  const earlyRate=avgRate(early),lateRate=avgRate(late);
+  const activityChange=earlyRate?((lateRate-earlyRate)/earlyRate):null;
+  const earlyStarts=msgs.filter(m=>m.t<=(early.length?new Date(early[early.length-1].year,early[early.length-1].key%12+1,0,23,59,59):first)).length;
+  const midpoint=activeMonths.length>1?new Date(activeMonths[Math.floor((activeMonths.length-1)/2)].year,activeMonths[Math.floor((activeMonths.length-1)/2)].key%12+1,0,23,59,59):first;
+  const startsByMonth={};
+  let lastMsg=null;
+  for(const m of msgs){if(!lastMsg||m.t-lastMsg.t>=8*HOUR)startsByMonth[m.t.getFullYear()*12+m.t.getMonth()]=(startsByMonth[m.t.getFullYear()*12+m.t.getMonth()]||0)+1;lastMsg=m;}
+  const earlyInitiations=activeMonths.filter(x=>x.key<=midpoint.getFullYear()*12+midpoint.getMonth()).reduce((v,x)=>v+(startsByMonth[x.key]||0),0);
+  const lateInitiations=activeMonths.filter(x=>x.key>midpoint.getFullYear()*12+midpoint.getMonth()).reduce((v,x)=>v+(startsByMonth[x.key]||0),0);
+  const earlyShare=early.reduce((v,x)=>v+x.you,0)/(early.reduce((v,x)=>v+x.total,0)||1);
+  const lateShare=late.reduce((v,x)=>v+x.you,0)/(late.reduce((v,x)=>v+x.total,0)||1);
+  const earlyShared=early.reduce((v,x)=>v+x.sharedDays,0)/(early.reduce((v,x)=>v+x.activeEither,0)||1);
+  const lateShared=late.reduce((v,x)=>v+x.sharedDays,0)/(late.reduce((v,x)=>v+x.activeEither,0)||1);
+  const timelineSpark=activeMonths.map(x=>x.total);
+  const trendLabel=activityChange===null?'Not enough history':Math.abs(activityChange)<.12?'Fairly steady':activityChange>0?'More active later':'Less active later';
+  const replyTrend=(who)=>{
+    const vals=replyTimes[who]||[]; if(vals.length<4)return null;
+    const cut=Math.floor(vals.length/2),a=med(vals.slice(0,cut)),b=med(vals.slice(cut));
+    return {early:a,late:b,change:a?((b-a)/a):null};
+  };
+  const replyTrendYou=replyTrend(me),replyTrendOther=replyTrend(other);
+  const replySamples={};for(const k of Object.keys(replyTimes))replySamples[k]=replyTimes[k].length;
+  // Relationship-flavoured discoveries. These are deliberately simple, explainable
+  // text patterns; cards are omitted when the export does not contain enough evidence.
+  const textMsgs=msgs.filter(m=>!MEDIA.test(m.text));
+  const phraseHit=(re)=>textMsgs.filter(m=>re.test(m.text.toLowerCase()));
+  const phraseWinner=(re)=>{const hits=phraseHit(re),counts={[me]:0,[other]:0};hits.forEach(m=>counts[m.who]++);return {hits,counts,winner:counts[me]===counts[other]?null:(counts[me]>counts[other]?me:other)};};
+  const petNames=['babe','baby','babes','love','my love','honey','sweetheart','darling','cutie','beautiful','handsome','princess','king','boo','wifey','hubby'];
+  const petCounts={};for(const term of petNames){const re=new RegExp('\\b'+term.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'\\b','i');const n=textMsgs.filter(m=>re.test(m.text)).length;if(n)petCounts[term]=n;}
+  const topPet=Object.entries(petCounts).sort((a,b)=>b[1]-a[1])[0];
+  const reassurance=phraseWinner(/\b(are we okay|are you mad|do you still love me|you still love me|promise me|are you sure|you love me|do you love me|miss me|you miss me|are we good)\b/i);
+  const goodnight=phraseWinner(/\b(good night|goodnight|sleep well|sweet dreams|night babe|gn)\b/i);
+  const morning=phraseWinner(/\b(good morning|morning babe|morning beautiful|morning baby|gm)\b/i);
+  const apology=phraseWinner(/\b(sorry|i apologise|i apologize|forgive me|my bad)\b/i);
+  const future=phraseWinner(/\b(we should|let's|lets|one day|next year|when we|our future|move in|travel together|go together|build a|someday)\b/i);
+  const teasing=phraseWinner(/\b(you are so|you're so|idiot|silly|crazy|stupid|shut up|annoying|i hate you)\b|😂|😭/i);
+  const questioner=phraseWinner(/\?/);
+  const storyteller=phraseWinner(/\b(today i|today we|at work|at school|just got|i went|i saw|guess what|you won't believe|you will not believe)\b/i);
+  const planner=phraseWinner(/\b(we should|let's meet|lets meet|when are we meeting|our plans|this weekend|next weekend|book a|let's go|lets go)\b/i);
+  const nightTalk=msgs.filter(m=>m.t.getHours()>=0&&m.t.getHours()<4);
+  const hourCounts=Array(24).fill(0);msgs.forEach(m=>hourCounts[m.t.getHours()]++);const peakHour=hourCounts.indexOf(Math.max(...hourCounts));
+  const firstBy=(test)=>msgs.find(m=>test(m));
+  const firstPet=firstBy(m=>new RegExp('\\b('+petNames.map(x=>x.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')).join('|')+')\\b','i').test(m.text));
+  const firstPetTerm=firstPet?(petNames.find(x=>new RegExp('\\b'+x.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'\\b','i').test(firstPet.text))||'pet name'):null;
+  const firstVoice=firstBy(m=>/audio omitted|<voice message|PTT-\d|voice message/i.test(m.text));
+  const voiceBy={[me]:0,[other]:0};msgs.filter(m=>/audio omitted|<voice message|PTT-\d|voice message/i.test(m.text)).forEach(m=>voiceBy[m.who]++);
+  const firstPlan=firstBy(m=>/\b(we should|let's|lets|one day|next year|when we|travel together|go together)\b/i.test(m.text));
+  const lastByDay={};msgs.forEach(m=>{const k=new Date(m.t.getFullYear(),m.t.getMonth(),m.t.getDate()).getTime();lastByDay[k]=m;});
+  const lastAtNight=Object.values(lastByDay).filter(m=>m.t.getHours()>=19||m.t.getHours()<4);
+  const nightLast={[me]:0,[other]:0};lastAtNight.forEach(m=>nightLast[m.who]++);
+  let comebackWho=null;if(silence.end){const ix=msgs.findIndex(m=>m.t.getTime()===silence.end.getTime());if(ix>=0)comebackWho=msgs[ix].who;}
+  const firstMorning=msgs.filter(m=>m.t.getHours()<11);const morningFirst={[me]:0,[other]:0};
+  const firstByDate={};msgs.forEach(m=>{const k=new Date(m.t.getFullYear(),m.t.getMonth(),m.t.getDate()).getTime();if(!firstByDate[k])firstByDate[k]=m;});
+  Object.values(firstByDate).filter(m=>m.t.getHours()<11).forEach(m=>morningFirst[m.who]++);
+  const recurringPeople={};
+  for(const m of textMsgs){const patterns=[/\b(?:tell|ask|with|saw|met|called|talked to|about)\s+([A-Z][a-z]{2,})\b/g,/\b([A-Z][a-z]{2,})\s+(?:said|told|asked|called|came)\b/g];for(const re of patterns){let z;while((z=re.exec(m.text))){const n=z[1];if(![me,other,'The','This','That','What','When','Where','How','Good','Happy','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].includes(n))recurringPeople[n]=(recurringPeople[n]||0)+1;}}}
+  const topPerson=Object.entries(recurringPeople).sort((a,b)=>b[1]-a[1])[0];
+  const topicCount=(words)=>{const hits=textMsgs.filter(m=>words.some(w=>new RegExp('\\b'+w+'\\b','i').test(m.text)));return hits.length;};
+  const foodTopics=topicCount(['food','eat','hungry','restaurant','pizza','chicken','rice','burger','breakfast','lunch','dinner','cook','cooking']);
+  const travelTopics=topicCount(['travel','trip','flight','hotel','beach','paris','london','dubai','visit','holiday','vacation']);
+  const screenTopics=topicCount(['movie','film','series','episode','netflix','watch','cinema','anime']);
+  const gameTopics=topicCount(['game','gaming','play','playing','football','fifa','chess']);
+  const dreamTopics=topicCount(['dream','goal','future','career','business','graduate','house','married','marriage','family']);
+  const memoryTopics=topicCount(['remember when','do you remember','last time we','that time we','throwback','back when']);
+  const virtualDateTopics=topicCount(['watch together','watch party','play together','movie night','game night','let us watch','let’s watch']);
+  const screenshotCount=msgs.filter(m=>/image omitted|<attached:.*\.(png|jpg|jpeg|webp)|screenshot/i.test(m.text)).length;
+  const dailyUpdateCount=phraseHit(/\b(today|at work|at school|just got|i went|i saw|guess what)\b/i).length;
+  const repeatedPhrases={};
+  for(const m of textMsgs){const words=(m.text.toLowerCase().match(/[a-z']{3,}/g)||[]).filter(w=>!STOP.has(w));for(let n=2;n<=3;n++)for(let i=0;i<=words.length-n;i++){const phrase=words.slice(i,i+n).join(' ');if(phrase.length>7)repeatedPhrases[phrase]=(repeatedPhrases[phrase]||0)+1;}}
+  const topPhrase=Object.entries(repeatedPhrases).filter(([x,n])=>n>=4&&!/^(good morning|good night|i love|how are|what are|thank you)$/.test(x)).sort((a,b)=>b[1]-a[1])[0];
+  const continuousSessions=[];let sess=[];for(let i=0;i<N;i++){if(!sess.length||msgs[i].t-msgs[i-1].t<2*HOUR)sess.push(msgs[i]);else{if(sess.length>1)continuousSessions.push(sess);sess=[msgs[i]];}}if(sess.length>1)continuousSessions.push(sess);
+  const longestSession=continuousSessions.sort((a,b)=>b.length-a.length)[0]||[];
+  const sessionDuration=longestSession.length>1?longestSession.at(-1).t-longestSession[0].t:0;
+  const firstMsg=msgs[0];
+  return {me,other,N,mine,share,first,last,yearLabel,periodLabel,peak,avgMonth,topEmo,topEmojis,emoN,win,sessionStarts,sessions,longestMsg,fast,medians,replySamples,silence,streak,topW,longestRun,peakDay,weekend,night,voice,media,arch,activeDaysYou,activeDaysOther,sharedDays,totalDays,affection,compliments,checkins,greetings,gratitude,apologies,plans,questions,timeline,activeMonths,earlyRate,lateRate,activityChange,trendLabel,earlyShare,lateShare,earlyShared,lateShared,earlyInitiations,lateInitiations,replyTrendYou,replyTrendOther,topPet,petCounts,firstPetTerm,voiceBy,comebackWho,nightLast,memoryTopics,virtualDateTopics,reassurance,goodnight,morning,apology,future,teasing,questioner,storyteller,planner,peakHour,nightTalk,nightLast,morningFirst,firstPet,firstVoice,firstPlan,topPerson,foodTopics,travelTopics,screenTopics,gameTopics,dreamTopics,screenshotCount,dailyUpdateCount,topPhrase,longestSession,sessionDuration,firstMsg};
+}
+
+/* ---------- Story cards ---------- */
+function cardsFrom(S) {
+  const nm = who => who === S.me ? 'You' : S.other;
+  const C = [];
+  const add = (category, kicker, title, value, desc) => C.push({category,kicker,title,value:String(value),desc});
+  const winnerCard=(category,kicker,title,obj,desc)=>{if(obj?.hits?.length>=3)add(category,kicker,title,obj.winner?nm(obj.winner):'Both of you',desc(obj));};
+  const monthName = x => new Date(Math.floor(x.key/12),x.key%12,1).toLocaleDateString('en',{month:'long'});
+
+  add('YOUR YEAR TOGETHER','THE BIG PICTURE','One chat. A whole year of little moments.',S.N.toLocaleString(),`Messages exchanged from ${fmtDate(S.first)} to ${fmtDate(S.last)}.`);
+  add('YOUR YEAR TOGETHER','THE CHATTERBOX AWARD','Who had more to say?',S.share===.5?'A perfect tie':nm(S.share>.5?S.me:S.other),`You sent ${S.mine.toLocaleString()} messages. ${S.other} sent ${(S.N-S.mine).toLocaleString()}.`);
+  const peak=S.timeline.reduce((a,b)=>b.total>a.total?b:a,S.timeline[0]);
+  if(peak?.total)add('YOUR YEAR TOGETHER','THE MAIN-CHARACTER MONTH','When the chat was impossible to put down',monthName(peak),`${peak.total.toLocaleString()} messages. That month clearly had stories to tell.`);
+  const quiet=S.timeline.filter(x=>x.total>0).sort((a,b)=>a.total-b.total)[0];
+  if(quiet&&peak&&quiet.key!==peak.key&&S.timeline.filter(x=>x.total>0).length>=3)add('YOUR YEAR TOGETHER','THE QUIET CHAPTER','Your calmest month together',monthName(quiet),`${quiet.total.toLocaleString()} messages. A quieter month is just a chapter, not the whole story.`);
+  add('YOUR YEAR TOGETHER','THE DAILY CHECK-IN','Your longest texting streak',`${S.streak} days`,`You exchanged at least one message every day for ${S.streak} days in a row.`);
+  add('YOUR YEAR TOGETHER','THE LONGEST PAUSE','The longest you went without texting',fmtDur(S.silence.g),S.silence.end?`The next message arrived ${fmtDate(S.silence.end)}.`:'No long pause found.');
+
+  if(S.topPet)add('THE LITTLE THINGS','THE PET NAME DICTIONARY','Your most-used pet name',S.topPet[0],`It showed up in ${S.topPet[1]} messages. A little word that became yours.`);
+  if(S.topPhrase)add('THE LITTLE THINGS','THE INSIDE JOKE HALL OF FAME','A phrase that kept coming back',`“${S.topPhrase[0]}”`,`This little phrase appeared ${S.topPhrase[1]} times. It might mean more to you two than anyone else.`);
+  if(S.topW&&S.topW[1]>=8)add('THE LITTLE THINGS','THE PERSONAL DICTIONARY','Your most repeated word',`“${S.topW[0]}”`,`You used it ${S.topW[1]} times. At this point, it belongs to the relationship vocabulary.`);
+  if(S.topEmojis?.length)add('THE LITTLE THINGS','THE EMOJI COUPLE','Your top three emojis',S.topEmojis.map(x=>x[0]).join('  '),`Your most-used emoji was ${S.topEmojis[0][0]}, appearing ${S.topEmojis[0][1]} times.`);
+  if(S.topPhrase)add('THE LITTLE THINGS','THE CATCHPHRASE','The phrase that became your thing',`“${S.topPhrase[0]}”`,`It appeared ${S.topPhrase[1]} times. You probably know exactly how it sounds.`);
+
+  const initYou=S.sessionStarts[S.me]||0,initOther=S.sessionStarts[S.other]||0;
+  add('THE RELATIONSHIP HABITS','THE CONVERSATION STARTER','Who usually says hello first?',initYou===initOther?'Both of you':nm(initYou>initOther?S.me:S.other),`${nm(S.me)} started ${initYou} fresh conversations; ${S.other} started ${initOther}.`);
+  winnerCard('THE RELATIONSHIP HABITS','THE GOOD MORNING PERSON','Who sends the first morning message?',{hits:Object.values(S.morningFirst).reduce((a,b)=>a+b,0)>=3?[1]:[] ,winner:S.morningFirst[S.me]===S.morningFirst[S.other]?null:(S.morningFirst[S.me]>S.morningFirst[S.other]?S.me:S.other)},()=>`${S.morningFirst[S.me]} mornings for you and ${S.morningFirst[S.other]} for ${S.other}.`);
+  if(S.nightLast[S.me]+S.nightLast[S.other]>=4)add('THE RELATIONSHIP HABITS','THE LAST WORD','Who usually sends the final message at night?',S.nightLast[S.me]===S.nightLast[S.other]?'Both of you':nm(S.nightLast[S.me]>S.nightLast[S.other]?S.me:S.other),`${S.nightLast[S.me]} nights ended with your message; ${S.nightLast[S.other]} ended with ${S.other}’s.`);
+  winnerCard('THE RELATIONSHIP HABITS','THE GOODNIGHT POLICE','Who is more likely to say goodnight?',S.goodnight,o=>`${o.counts[S.me]} goodnight messages from you and ${o.counts[S.other]} from ${S.other}.`);
+  winnerCard('THE RELATIONSHIP HABITS','THE REASSURANCE DEPARTMENT','Who asks “are we okay?” more?',S.reassurance,o=>`${o.counts[S.me]} reassurance-style messages from you and ${o.counts[S.other]} from ${S.other}.`);
+  winnerCard('THE RELATIONSHIP HABITS','THE STORYTELLER','Who shares more little life updates?',S.storyteller,o=>`${o.counts[S.me]} update-style messages from you and ${o.counts[S.other]} from ${S.other}.`);
+  winnerCard('THE RELATIONSHIP HABITS','THE INTERVIEWER','Who asks more questions?',S.questioner,o=>`${o.counts[S.me]} question messages from you and ${o.counts[S.other]} from ${S.other}.`);
+  winnerCard('THE RELATIONSHIP HABITS','THE PLANNER','Who brings up doing things together?',S.planner,o=>`${o.counts[S.me]} plan-making messages from you and ${o.counts[S.other]} from ${S.other}.`);
+  winnerCard('THE RELATIONSHIP HABITS','THE APOLOGY DEPARTMENT','Who says sorry more often?',S.apology,o=>`${o.counts[S.me]} apology-style messages from you and ${o.counts[S.other]} from ${S.other}.`);
+
+  const longest=Object.entries(S.longestRun).sort((a,b)=>b[1]-a[1])[0];
+  if(longest&&longest[1]>=3)add('THE FUNNY RELATIONSHIP FACTS','THE DOUBLE-TEXTING CHAMPION','Who sends the most follow-ups?',nm(longest[0]),`Their longest run was ${longest[1]} messages before a reply.`);
+  if(S.longestMsg[S.me]||S.longestMsg[S.other]){const who=(S.longestMsg[S.me]?.words||0)>=(S.longestMsg[S.other]?.words||0)?S.me:S.other;const rec=S.longestMsg[who];if(rec?.words>=20)add('THE FUNNY RELATIONSHIP FACTS','THE PARAGRAPH CHAMPION','Who can send an essay?',nm(who),`The longest message was ${rec.words} words. No voice note needed.`);}
+  winnerCard('THE FUNNY RELATIONSHIP FACTS','THE PROFESSIONAL TEASER','Who does more playful teasing?',S.teasing,o=>`${o.counts[S.me]} teasing-style messages from you and ${o.counts[S.other]} from ${S.other}.`);
+  if(S.peakHour>=0){const late=S.peakHour>=22||S.peakHour<5;add('THE FUNNY RELATIONSHIP FACTS',late?'THE MIDNIGHT PHILOSOPHER':'THE BUSIEST HOUR',late?'Who keeps the conversation alive late?':'When you texted the most',`${S.peakHour%12||12} ${S.peakHour<12?'AM':'PM'}`,`This was the busiest hour across your messages.`);}
+  if(S.voice>0)add('THE FUNNY RELATIONSHIP FACTS','THE VOICE NOTE PODCASTER','Who sent more voice notes?',S.voiceBy[S.me]===S.voiceBy[S.other]?'A tie':nm(S.voiceBy[S.me]>S.voiceBy[S.other]?S.me:S.other),`${S.voiceBy[S.me]} voice notes from you and ${S.voiceBy[S.other]} from ${S.other}.`);
+  if(S.night>0)add('THE FUNNY RELATIONSHIP FACTS','THE 2AM CLUB','Messages after 10pm',S.night.toLocaleString(),'For the conversations that apparently could not wait until morning.');
+  if(S.screenshotCount>0)add('THE FUNNY RELATIONSHIP FACTS','THE SCREENSHOT DEPARTMENT','Screenshots and image shares',S.screenshotCount.toLocaleString(),'Media references found in the exported chat.');
+
+  add('THE HISTORY OF YOUR RELATIONSHIP','THE FIRST HELLO','The first message in this year’s story',fmtDate(S.firstMsg.t),`${nm(S.firstMsg.who)} sent the first message in the selected year.`);
+  if(S.firstPet)add('THE HISTORY OF YOUR RELATIONSHIP','THE FIRST PET NAME','When the pet names began',fmtDate(S.firstPet.t),`${nm(S.firstPet.who)} first used “${S.firstPetTerm}” in the messages.`);
+  if(S.topPet&&S.firstPetTerm&&S.topPet[0]!==S.firstPetTerm)add('THE HISTORY OF YOUR RELATIONSHIP','THE NICKNAME EVOLUTION','From the first pet name to the favourite',`${S.firstPetTerm} → ${S.topPet[0]}`,`Your most-used pet name appeared ${S.topPet[1]} times.`);
+  if(S.comebackWho)add('THE HISTORY OF YOUR RELATIONSHIP','THE COMEBACK','Who broke the longest silence?',nm(S.comebackWho),`After the longest pause of ${fmtDur(S.silence.g)}, ${nm(S.comebackWho)} sent the next message.`);
+  if(S.firstVoice)add('THE HISTORY OF YOUR RELATIONSHIP','THE FIRST VOICE NOTE','The first voice note era',fmtDate(S.firstVoice.t),`The first voice-note placeholder appeared in a message from ${nm(S.firstVoice.who)}.`);
+  if(S.firstPlan)add('THE HISTORY OF YOUR RELATIONSHIP','THE FIRST FUTURE PLAN','The first “we should do this”',fmtDate(S.firstPlan.t),`A future-looking message from ${nm(S.firstPlan.who)}.`);
+  if(S.topPerson&&S.topPerson[1]>=3)add('THE HISTORY OF YOUR RELATIONSHIP','THE RECURRING CHARACTER','The person who kept appearing',S.topPerson[0],`This name appeared in ${S.topPerson[1]} message references. Could be a friend, family member or familiar character.`);
+  if(S.longestSession.length>1)add('THE HISTORY OF YOUR RELATIONSHIP','THE CONVERSATION THAT WOULDN’T END','Your longest chat session',fmtDur(S.sessionDuration),`${S.longestSession.length} messages across one stretch of conversation.`);
+
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];if(S.peakDay>=0)add('THE THINGS YOU DO TOGETHER','THE UNOFFICIAL DATE NIGHT','Your busiest day of the week',days[S.peakDay],`This was the day you two exchanged the most messages.`);
+  if(S.foodTopics>=5)add('THE THINGS YOU DO TOGETHER','THE FOOD DEBATE','Food came up a lot',S.foodTopics.toLocaleString(),`Messages mentioning food, meals or restaurants.`);
+  if(S.travelTopics>=3)add('THE THINGS YOU DO TOGETHER','THE TRAVEL WISHLIST','Places and trips on your mind',S.travelTopics.toLocaleString(),`Messages mentioning travel, trips or places to visit.`);
+  if(S.screenTopics>=3)add('THE THINGS YOU DO TOGETHER','THE MOVIE NIGHT','Your watchlist conversations',S.screenTopics.toLocaleString(),`Messages mentioning movies, shows or watching something together.`);
+  if(S.gameTopics>=3)add('THE THINGS YOU DO TOGETHER','THE GAME NIGHT','Your gaming conversations',S.gameTopics.toLocaleString(),`Messages mentioning games or playing together.`);
+  if(S.dreamTopics>=4)add('THE THINGS YOU DO TOGETHER','THE SHARED DREAMS','The future kept coming up',S.dreamTopics.toLocaleString(),`Messages mentioning goals, careers, family or future plans.`);
+  if(S.virtualDateTopics>=2)add('THE THINGS YOU DO TOGETHER','THE VIRTUAL DATE','Things you planned to do together',S.virtualDateTopics.toLocaleString(),`Messages about watching or playing something together.`);
+  if(S.memoryTopics>=2)add('THE THINGS YOU DO TOGETHER','THE MEMORY LANE AWARD','The memories you kept bringing back',S.memoryTopics.toLocaleString(),`Messages that brought up shared moments or things that happened before.`);
+  if(S.dailyUpdateCount>=5)add('THE THINGS YOU DO TOGETHER','THE DAILY DIARY','Little updates from everyday life',S.dailyUpdateCount.toLocaleString(),`Messages with everyday updates like “guess what”, “at work” or “today I…”.`);
+  if(!C.some(c=>c.category==='THE THINGS YOU DO TOGETHER'))add('THE THINGS YOU DO TOGETHER','THE LITTLE WORLD YOU SHARE','Days you both showed up',S.sharedDays.toLocaleString(),`You were both active in the chat on ${S.sharedDays} different days.`);
+  return C;
+}
+/* ---------- Flow ---------- */
+const ICONS = ['♡','✦','◌','⌁','♡','↗','◡','∞','✧','☾','♡','✦','⌁','♡','✧','◌','♡','∞','✦','☾','♡','✧'];
+function screen(id) { ['setup', 'story', 'recap'].forEach(s => $('#' + s).classList.toggle('on', s === id)); }
+function showErr(m) { $('#err').textContent = m; }
+async function busy(fn) {
+  $('#hud').hidden = false;
+  await new Promise(r => setTimeout(r, 450));
+  try { await fn(); } finally { $('#hud').hidden = true; }
+}
+
+async function readZipTextFiles(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u16 = o => view.getUint16(o, true), u32 = o => view.getUint32(o, true);
+  // Locate End of Central Directory (EOCD), allowing the ZIP comment.
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (u32(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('This ZIP file is incomplete or invalid.');
+  const entries = u16(eocd + 10), cdOffset = u32(eocd + 16);
+  if (entries === 0xffff || cdOffset === 0xffffffff) throw new Error('This ZIP uses an unsupported ZIP64 format.');
+  const decoder = new TextDecoder('utf-8');
+  const txtEntries = [];
+  let off = cdOffset;
+  for (let n = 0; n < entries; n++) {
+    if (u32(off) !== 0x02014b50) throw new Error('The ZIP directory is damaged.');
+    const method = u16(off + 10), compressedSize = u32(off + 20), nameLen = u16(off + 28), extraLen = u16(off + 30), commentLen = u16(off + 32), localOffset = u32(off + 42);
+    const name = decoder.decode(bytes.slice(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commentLen;
+    if (!/\.txt$/i.test(name) || name.startsWith('__MACOSX/') || name.split('/').some(x => x.startsWith('.'))) continue;
+    if (u32(localOffset) !== 0x04034b50) continue;
+    const localNameLen = u16(localOffset + 26), localExtraLen = u16(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const compressed = bytes.slice(dataStart, dataStart + compressedSize);
+    let raw;
+    if (method === 0) raw = compressed;
+    else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot decompress ZIP files. Please choose the .txt export.');
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      raw = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else continue;
+    txtEntries.push({name, text: decoder.decode(raw)});
+  }
+  if (!txtEntries.length) throw new Error('No WhatsApp .txt chat file was found inside this ZIP.');
+  // Pick the entry that actually parses as a chat. Media files are ignored.
+  const candidates = txtEntries.map(x => ({...x, count: parse(x.text).length})).filter(x => x.count > 0).sort((a,b)=>b.count-a.count);
+  if (!candidates.length) throw new Error('The ZIP contains text files, but none looks like a WhatsApp chat export.');
+  if (candidates.length > 1 && candidates[0].count === candidates[1].count) throw new Error('This ZIP contains more than one chat text file. Please select the individual chat .txt file.');
+  return candidates[0].text;
+}
+
+async function readFile(f) {
+  if (/\.zip$/i.test(f.name) || /zip/i.test(f.type)) return await readZipTextFiles(f);
+  return await f.text();
+}
+
+function handle(text, preset) {
+  showErr('');
+  const allMsgs = parse(text);
+  if (!allMsgs.length) return showErr('No WhatsApp messages were recognised. Try exporting the chat as a .txt file.');
+  const now=new Date();
+  const msgs = allMsgs.filter(m=>m.t>=PERIOD_START&&m.t<=now);
+  if (!msgs.length) return showErr(`No messages found from January 1, ${PERIOD_START.getFullYear()} to now. Your export may not include this period.`);
+  const names = [...new Set(msgs.map(m => m.who))];
+  if (names.length !== 2) return showErr(`Found ${names.length} participants in this date range. This version works with one-on-one chats.`);
+  MSGS = msgs;
+  if (preset) { ME = preset; return build(); }
+  $('#names').innerHTML = names.map(n => `<button class="row" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  $('#sheet').hidden = false;
+}
+
+function build() {
+  $('#sheet').hidden = true;
+  const S = analyze(MSGS, ME), C = cardsFrom(S); CURRENT_STATS=S; CURRENT_CARDS=C;
+  $('#bars').innerHTML = C.map(() => '<i class="bar"></i>').join('');
+  let previousCategory='';
+  $('#cards').innerHTML = C.map((c, i) => {
+    const changed=c.category!==previousCategory; previousCategory=c.category;
+    return `<div class="slide"><div class="wa romance-card premium-card">
+      <div class="romance-top"><span>LOVE WRAPPED <i>✦</i></span><span>${i + 1} / ${C.length}</span></div>
+      <div class="premium-category">${esc(c.category)}</div>
+      <div class="romance-art premium-art"><span class="orbit orbit-one">♡</span><span class="orbit orbit-two">✦</span><span class="heart-mark">${['♡','✦','∞','❀','♥'][i%5]}</span></div>
+      <div class="romance-content">
+        <div class="romance-kicker">${esc(c.kicker)}</div>
+        <div class="romance-title">${esc(c.title)}</div>
+        <div class="romance-value">${esc(c.value)}</div>
+        <div class="romance-desc">${esc(c.desc)}</div>
+      </div>
+      <div class="romance-bottom"><span>${esc(S.other)}</span><span>${esc(S.yearLabel)}</span><span>A STORY IN TWO ♡</span></div>
+    </div></div>`;
+  }).join('');
+  $('#rsub').textContent = `You & ${S.other} · ${S.periodLabel}`;
+  $('#rlist').innerHTML = C.map((c, i) => `<div class="item"><span class="ic" style="background:#f2e1df">${esc(ICONS[i % ICONS.length])}</span><span class="t">${esc(c.title)}<small>${esc(c.category)} · ${esc(c.kicker)}</small></span><b class="val">${esc(c.value)}</b><button class="card-save" data-card="${i}" type="button">↓ Save</button></div>`).join('');
+  recap = `Love Wrapped: You & ${S.other}\nPeriod: ${S.periodLabel}\n` + C.map(c => `${c.category} — ${c.title}: ${c.value}`).join('\n');
+  nodes = [...document.querySelectorAll('.slide')];
+  screen('story');
+  show(0);
+}
+
+function show(i) {
+  if (i >= nodes.length) { screen('recap'); return; }
+  idx = Math.max(0, i);
+  nodes.forEach((el, k) => el.classList.toggle('on', k === idx));
+  document.querySelectorAll('.bar').forEach((el, k) => el.classList.toggle('done', k <= idx));
+  $('#downloadCard').textContent = `↓ Save ${idx+1}/${nodes.length}`;
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines=4) {
+  const words=String(text).split(/\s+/); let line='', lines=[];
+  for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+  if(line)lines.push(line);
+  const shown=lines.slice(0,maxLines); if(lines.length>maxLines)shown[maxLines-1]=shown[maxLines-1].replace(/[.,;:]?$/,'…');
+  shown.forEach((v,i)=>ctx.fillText(v,x,y+i*lineHeight)); return y+shown.length*lineHeight;
+}
+async function downloadCard(index=idx) {
+  const c=CURRENT_CARDS[index], S=CURRENT_STATS; if(!c||!S)return;
+  const btn=$('#downloadCard'); btn.disabled=true; btn.textContent='Preparing…';
+  try {
+    const canvas=document.createElement('canvas'); canvas.width=1080; canvas.height=1350;
+    const ctx=canvas.getContext('2d');
+    const g=ctx.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#f7e9e4');g.addColorStop(.55,'#e8c9c1');g.addColorStop(1,'#b97878');ctx.fillStyle=g;ctx.fillRect(0,0,1080,1350);
+    ctx.fillStyle='#fff8f2';ctx.beginPath();ctx.roundRect(48,48,984,1254,34);ctx.fill();
+    ctx.strokeStyle='#c58f87';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#9b555c';ctx.font='700 27px Georgia,serif';ctx.fillText('LOVE WRAPPED  ·  A YEAR IN TWO',94,126);
+    ctx.textAlign='right';ctx.font='500 22px Georgia,serif';ctx.fillText(`${index+1} / ${CURRENT_CARDS.length}`,986,126);ctx.textAlign='left';
+    ctx.fillStyle='#d9aaa3';ctx.beginPath();ctx.arc(540,340,128,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a94f60';ctx.font='150px Georgia,serif';ctx.textAlign='center';ctx.fillText('♥',540,394);ctx.textAlign='left';
+    ctx.fillStyle='#b58a88';ctx.font='700 19px system-ui';ctx.fillText(String(c.category).toUpperCase(),100,525);ctx.fillStyle='#a35d63';ctx.font='700 25px Georgia,serif';ctx.fillText(String(c.kicker).toUpperCase(),100,565);
+    ctx.fillStyle='#422e31';ctx.font='600 48px Georgia,serif';let y=wrapCanvasText(ctx,c.title,100,645,860,61,3);
+    ctx.fillStyle='#9b4d5b';let value=String(c.value);let size=value.length>18?58:value.length>10?76:112;ctx.font=`700 ${size}px Georgia,serif`;
+    let lines=[],line='';for(const word of value.split(' ')){const test=line?line+' '+word:word;if(ctx.measureText(test).width>850&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);
+    y+=28;lines.slice(0,3).forEach(v=>{ctx.fillText(v,100,y);y+=size*1.12;});
+    ctx.fillStyle='#63484b';ctx.font='400 33px Georgia,serif';wrapCanvasText(ctx,c.desc,100,y+36,850,48,5);
+    ctx.fillStyle='#a47778';ctx.font='500 22px Georgia,serif';ctx.fillText(S.periodLabel,100,1165);
+    ctx.fillStyle='#9b555c';ctx.font='700 24px Georgia,serif';ctx.fillText('A COLLECTION OF LITTLE MOMENTS  ♡',100,1220);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not create image');
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`love-wrapped-card-${index+1}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  } catch(e) { alert('Could not save this card. Please try again.'); }
+  finally {btn.disabled=false;btn.textContent=`↓ Save ${idx+1}/${nodes.length}`;}
+}
+
+async function shareRecap() {
+  const btn = $('#share');
+  try { if (navigator.share) { await navigator.share({ title: 'Chat Wrapped', text: recap }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(recap); btn.textContent = 'Copied'; }
+  catch (e) { btn.textContent = 'Copy not available'; }
+}
+
+/* ---------- Sample chat (generated, then parsed like a real export) ---------- */
+function sampleText() {
+  let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const words = ['ok', 'lol', 'see you there', 'omg that is so funny', 'how was your day', 'sounds good', 'call me later',
+    'no way', 'on my way', 'did you see that', 'haha yes', 'tomorrow works?', 'miss you', '😭', '🔥', '❤️', '😂',
+    'can you send the photo', 'good morning', 'I am so tired', 'what time?', 'bro', 'fr fr'];
+  let t = new Date(new Date().getFullYear(), 0, 3, 20, 15);
+  const out = [`1/3/${String(t.getFullYear()).slice(2)}, 8:15 PM - Messages and calls are end-to-end encrypted. No one outside of this chat can read them.`];
+  for (let i = 0; i < 2600; i++) {
+    const r = rnd();
+    t = new Date(t.getTime() + (r < 0.7 ? 1 + rnd() * 25 : r < 0.93 ? 60 + rnd() * 400 : 1440 * (1 + rnd() * (rnd() < 0.1 ? 12 : 3))) * MIN);
+    const who = rnd() < 0.58 ? 'You' : 'Alex';
+    let text = words[Math.floor(rnd() * words.length)];
+    if (rnd() < 0.05) text += ' ' + words.slice(0, 8).join(' ') + ' ' + words.slice(8, 16).join(' ');
+    const h = t.getHours();
+    const tm = `${h % 12 || 12}:${String(t.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+    out.push(`${t.getDate()}/${t.getMonth() + 1}/${String(t.getFullYear()).slice(2)}, ${tm} - ${who}: ${text}`);
+  }
+  return out.join('\n');
+}
+
+/* ---------- Wire up ---------- */
+$('#file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  e.target.value = '';
+  await busy(async () => {
+    try { handle(await readFile(f)); }
+    catch (err) { showErr(err.message==='multiple text files' ? 'This ZIP contains multiple chat text files. Please export and select the .txt file for this one conversation.' : (/zip/i.test(f.name) ? "Couldn't open that ZIP. Try the .txt file instead." : 'Could not read that file.')); }
+  });
+};
+$('#sample').onclick = () => busy(async () => handle(sampleText(), 'You'));
+$('#names').onclick = e => { const b = e.target.closest('button'); if (b) { ME = b.dataset.n; build(); } };
+$('#cancel').onclick = $('#scrim').onclick = () => { $('#sheet').hidden = true; };
+$('#share').onclick = shareRecap;
+$('#downloadCard').onclick = e => { e.stopPropagation(); downloadCard(idx); };
+$('#rlist').onclick = e => { const b=e.target.closest('[data-card]'); if(b) downloadCard(Number(b.dataset.card)); };
+$('#restart').onclick = $('#again').onclick = () => { $('#share').textContent = 'Share recap'; showErr(''); screen('setup'); };
+$('#back').onclick = () => { screen('story'); show(nodes.length - 1); };
+
+let swiped = false, sx = 0;
+$('#story').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+$('#story').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - sx;
+  if (Math.abs(dx) > 50) { show(idx + (dx < 0 ? 1 : -1)); swiped = true; setTimeout(() => swiped = false, 120); }
+}, { passive: true });
+$('#story').addEventListener('click', e => {
+  if (swiped || e.target.closest('button')) return;
+  show(e.clientX < innerWidth * 0.3 ? idx - 1 : idx + 1);
+});
+document.addEventListener('keydown', e => {
+  if (!$('#story').classList.contains('on')) return;
+  if (e.key === 'ArrowRight') show(idx + 1);
+  if (e.key === 'ArrowLeft') show(idx - 1);
+});
+</script>
+</body>
+</html>
